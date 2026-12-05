@@ -211,8 +211,8 @@ function gate(need) {
     <label>Display name<input id="nameInput" maxlength="60" autocomplete="nickname"></label>
     ${ui.authMsg ? `<p class="err" role="alert">${esc(ui.authMsg)}</p>` : ''}
     <div class="act" style="margin-top:0"><button class="btn" type="button" data-act="setname">Continue</button><button class="link" type="button" data-act="signout" style="margin:0">Sign out</button></div></div>`;
-  if (need === 'driver' && a.role === 'rider') {
-  return acct() + driverApplicationPanel();
+  if (need === 'driver') {
+  return a.canDrive ? '' : acct() + driverApplicationPanel();
 }
     if (a.role !== need) return `<div class="auth"><p style="margin:0"><b>This screen needs a ${need} account.</b></p><p class="m" style="margin:0">You are signed in as ${esc(a.email)}, a ${esc(a.role)} account. The Rider/Driver switch only changes which screen you see. What you can do is decided by your account's role in the database.</p><div><button class="btn alt" type="button" data-act="signout">Sign out</button></div></div>`;
   return '';
