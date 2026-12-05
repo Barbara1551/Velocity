@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Velocity: College Ride-share (demo)</title>
+<style>
+:root{--purple:#9250b8;--tint:#f4ecf9;--wash:#f5f5f6;--line:#e3e1e8;--mute:#6b6873;--serif:"Iowan Old Style","Palatino Linotype",Georgia,serif;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 var(--sans);color:#000;background:#fff}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+.top{display:none}
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:20px 12px;border-right:1px solid var(--line);background:#fff}
+.side.driver,.top.driver{background:#000;color:#fff;border-color:#000}
+.brand{font:700 18px var(--serif);padding:0 10px 18px}
+.brand small{display:block;font:400 12px var(--sans);color:var(--mute)}
+.driver .brand small,.driver .who{color:#aaa}
+nav{display:flex;flex-direction:column;gap:2px}
+.nav{display:flex;align-items:center;gap:10px;padding:10px;border:0;border-radius:6px;background:none;cursor:pointer;text-align:left;font-weight:500}
+.nav svg{width:18px;height:18px;flex:none}
+.nav:hover{background:var(--wash)}
+.nav[aria-current=page]{background:var(--tint);font-weight:600}
+.driver .nav:hover{background:#222}
+.driver .nav[aria-current=page]{background:#fff;color:#000}
+.foot{margin-top:auto;padding:10px}
+.who{font-size:12px;color:var(--mute);margin:0 0 8px}
+.switch{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border:1px solid var(--line);border-radius:8px}
+.switch button{border:0;background:none;padding:7px;border-radius:6px;cursor:pointer;font-weight:600}
+.switch button[aria-pressed=true]{background:#000;color:#fff}
+.driver .switch{border-color:#555}
+.driver .switch button[aria-pressed=true]{background:var(--purple)}
+main{padding:40px clamp(20px,5vw,64px) 64px;width:100%;max-width:900px}
+main.rider{border-top:10px solid var(--purple)}
+h1{font:700 30px/1.15 var(--serif);margin:0 0 4px}
+h2{font:700 20px var(--serif);margin:36px 0 2px}
+.sub{color:var(--mute);margin:0 0 20px}
+.row{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;margin-top:10px;border:1px solid var(--line);border-radius:8px;background:#fff;text-align:left}
+button.row{cursor:pointer}
+button.row:hover{border-color:#000}
+.when{flex:none;width:84px;padding:8px 6px;background:var(--wash);border-radius:6px;text-align:center;font-size:12px;line-height:1.3}
+.when b{display:block;font-size:15px}
+.grow{flex:1;min-width:0}
+.t{font-weight:600}
+.m{color:var(--mute);font-size:13px}
+.pill{flex:none;padding:3px 10px;border:1px solid var(--line);border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill.p{border-color:var(--purple);color:var(--purple)}
+.pill.k{background:#000;border-color:#000;color:#fff}
+.pill.f{color:var(--mute)}
+.btn{display:inline-block;padding:11px 20px;border:1px solid #000;border-radius:6px;background:#000;color:#fff;font-weight:600;cursor:pointer}
+.btn.alt{background:#fff;color:#000}
+.btn.pur{background:var(--purple);border-color:var(--purple)}
+.btn.sm{padding:8px 14px;flex:none}
+.btn:disabled{background:#d6d4da;border-color:#d6d4da;cursor:not-allowed}
+.btn:hover:not(:disabled){opacity:.88}
+.link{margin-bottom:18px;padding:0;border:0;background:none;font-weight:500;text-decoration:underline;cursor:pointer}
+dl{display:grid;grid-template-columns:140px 1fr;gap:10px 16px;margin:20px 0;padding:18px 0;border-block:1px solid var(--line)}
+dt{color:var(--mute)}
+dd{margin:0;font-weight:500}
+.act{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:20px}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:6px}
+.stepper button{width:42px;height:42px;border:0;background:none;font-size:20px;cursor:pointer}
+.stepper button:disabled{color:#bbb;cursor:not-allowed}
+.stepper output{min-width:32px;text-align:center;font-weight:600}
+.ok{padding:36px 24px;background:#000;color:#fff;border-radius:10px;text-align:center}
+.ok p{max-width:46ch;margin:8px auto 22px;color:#ccc}
+.ok .btn{background:#fff;border-color:#fff;color:#000}
+.ok .btn.alt{background:none;border-color:#888;color:#fff}
+.empty{padding:22px 0;color:var(--mute)}
+form{display:grid;gap:16px;max-width:520px}
+label{display:grid;gap:6px;font-size:13px;font-weight:600}
+input,select,textarea{padding:10px 12px;border:1px solid #cfcdd4;border-radius:6px;background:#fff;font-size:15px;font-weight:400}
+textarea{min-height:76px;resize:vertical}
+.err{margin:0;color:#b3261e;font-size:14px;font-weight:600}
+input.bad{border-color:#b3261e}
+.toast{position:fixed;left:50%;bottom:84px;transform:translate(-50%,16px);max-width:90vw;padding:12px 18px;border-radius:8px;background:#000;color:#fff;opacity:0;pointer-events:none;transition:.2s;z-index:9}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.hd{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.dv{display:grid;gap:12px}
+.dvrow{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.auth{display:grid;gap:14px;max-width:420px;padding:18px;border:1px solid var(--line);border-radius:8px}
+.bar .link{margin:0 0 0 8px}
+@media(min-width:761px){.toast{bottom:24px}}
+@media(max-width:760px){
+.app{display:block;padding-bottom:72px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.top .brand{padding:0}
+.top .switch{width:176px}
+.side{position:fixed;inset:auto 0 0 0;height:auto;flex-direction:row;padding:6px;border-right:0;border-top:1px solid var(--line);z-index:5}
+.side .brand,.side .foot{display:none}
+.side nav{flex-direction:row;width:100%}
+.nav{flex:1;flex-direction:column;gap:2px;align-items:center;padding:6px 4px;font-size:11px;text-align:center}
+main{padding:24px 16px 40px}
+h1{font-size:26px}
+dl{grid-template-columns:104px 1fr}
+.when{width:72px}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
+<script>
+// ---------- Setup ----------
+const at = (d, h, m = 0) => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(h, m, 0, 0); return x.getTime(); };
+// =====================================================================
+// SUPABASE SETTINGS: paste your own two values between the quotes.
+// Both are in your Supabase project under Project Settings > API keys.
+const SUPABASE_URL = 'https://eqkbvxazpyafvxldciwo.supabase.co';      // like https://abcdxyz.supabase.co
+const SUPABASE_KEY = 'sb_publishable_OlnfXp1-TFWSWauek8_UCQ_zBzJsbqG';  // starts with sb_publishable_
+// Never paste a secret key or service_role key into this file.
+// =====================================================================
+const configured = !SUPABASE_URL.startsWith('PASTE_') && !SUPABASE_KEY.startsWith('PASTE_');
+const sb = configured && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
+const ui = { role: 'rider', view: 'home', tripId: null, n: 1, lastSeats: 1,
+  auth: { status: sb ? 'loading' : 'off', email: '', role: null }, authMsg: '', otp: { step: 'email', email: '' }, reqs: [], reqState: 'idle', reqErr: '',
+  data: { trips: [], bookings: [], mine: [] }, ds: { trips: 'idle', bookings: 'idle', mine: 'idle' }, dErr: {}, busy: false, lastTrip: null };
+
+// ---------- Helpers ----------
+const $app = document.getElementById('app'), $toast = document.getElementById('toast');
+let toastTimer;
+const toast = m => { $toast.textContent = m; $toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $toast.classList.remove('show'), 3500); };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = t => new Date(t).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const local = ms => { const d = new Date(ms); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
+const wait = k => ui.ds[k] !== 'ready' && ui.ds[k] !== 'error' && !ui.data[k].length;
+const errBox = (what, msg) => `<p class="err" role="alert">Could not load ${what}: ${esc(msg)}</p>`;
+const whenBox = t => { const d = new Date(t); return `<div class="when"><b>${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</b>${d.toLocaleDateString('en-US', { weekday: 'short' })} ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</div>`; };
+const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ico = {
+  trips: svg('<path d="M4 16v-5l2-5h12l2 5v5z"/><path d="M4 11h16M7 19v-3M17 19v-3"/>'),
+  cal: svg('<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'),
+  plus: svg('<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'),
+  list: svg('<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>'),
+  wheel: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 14v7M10 11L3.5 9M14 11l6.5-2"/>')
+};
+const navR = [['home', 'Trips', ico.trips], ['schedule', 'Your Schedule', ico.cal], ['request', 'Request a ride', ico.plus]];
+const navD = [['dreq', 'Ride requests', ico.list], ['dtrips', 'My trips', ico.wheel], ['dpost', 'Post a trip', ico.plus]];
+
+// ---------- Rider views ----------
+function vHome() {
+  const head = '<h1>Book a ride</h1><p class="sub">Trips posted by approved student drivers. Pick one to see details and book seats.</p>';
+  const g = gate('rider'); if (g) return head + g;
+  if (ui.ds.trips === 'error') return head + acct() + errBox('trips', ui.dErr.trips);
+  if (wait('trips')) return head + acct() + '<p class="empty">Loading trips...</p>';
+  const rows = ui.data.trips.map(t => {
+    const l = t.seats_left;
+    return `<button class="row" type="button" data-act="open" data-id="${esc(t.id)}">${whenBox(t.depart_at)}<div class="grow"><div class="t">${esc(t.destination)}</div><div class="m">Pickup: ${esc(t.pickup)}</div><div class="m">Driver: ${esc(t.driver_name || 'A driver')}</div></div><span class="pill ${l ? 'p' : 'f'}">${l ? pl(l, 'seat') + ' left' : 'Full'}</span></button>`;
+  }).join('');
+  return head + acct() + `<div class="hd"><span></span>${refreshBtn('rider')}</div>` + (rows || '<p class="empty">No upcoming trips yet. Check back soon, or request a ride.</p>');
+}
+function vTrip() {
+  const t = ui.data.trips.find(x => x.id === ui.tripId);
+  if (!t) return '<button class="link" type="button" data-act="home">Back to trips</button><p class="empty">That trip is no longer listed.</p>';
+  const l = t.seats_left;
+  ui.n = Math.min(Math.max(ui.n, 1), Math.max(l, 1));
+  const controls = l
+    ? `<div class="act"><div class="stepper" role="group" aria-label="Seats to book"><button type="button" data-act="dec" aria-label="Fewer seats" ${ui.n <= 1 ? 'disabled' : ''}>&minus;</button><output>${ui.n}</output><button type="button" data-act="inc" aria-label="More seats" ${ui.n >= l ? 'disabled' : ''}>+</button></div><button class="btn" type="button" data-act="book" ${ui.busy ? 'disabled' : ''}>${ui.busy ? 'Booking...' : 'Book ' + pl(ui.n, 'seat')}</button></div>`
+    : `<p><b>This trip is full.</b> Try another trip, or request a ride.</p>`;
+  return `<button class="link" type="button" data-act="home">Back to trips</button><h1>${esc(t.destination)}</h1><p class="sub">Driver: ${esc(t.driver_name || 'A driver')}</p>
+  <dl><dt>Pickup</dt><dd>${esc(t.pickup)}</dd><dt>Destination</dt><dd>${esc(t.destination)}</dd><dt>Departure</dt><dd>${fmt(t.depart_at)}</dd><dt>Seats available</dt><dd>${l} of ${t.seats_total}</dd>${t.car ? `<dt>Car</dt><dd>${esc(t.car)}</dd>` : ''}</dl>${controls}`;
+}
+function vBooked() {
+  const t = ui.lastTrip;
+  return `<div class="ok"><h1>Booked!</h1><p>You booked ${pl(ui.lastSeats, 'seat')} to ${esc(t.destination)} on ${fmt(t.depart_at)}. Be at ${esc(t.pickup)} at least five minutes early.</p><div class="act" style="justify-content:center"><button class="btn" type="button" data-act="schedule">View your schedule</button><button class="btn alt" type="button" data-act="home">Browse more trips</button></div></div>`;
+}
+function vSchedule() {
+  const head = '<h1>Your Schedule</h1><p class="sub">Show up at least five minutes before your pickup time.</p>';
+  const g = gate('rider'); if (g) return head + g;
+  let rides;
+  if (ui.ds.bookings === 'error') rides = errBox('bookings', ui.dErr.bookings);
+  else if (wait('bookings')) rides = '<p class="empty">Loading bookings...</p>';
+  else rides = ui.data.bookings.filter(b => b.trips).sort((a, b) => new Date(a.trips.depart_at) - new Date(b.trips.depart_at)).map(b =>
+    `<div class="row">${whenBox(b.trips.depart_at)}<div class="grow"><div class="t">${esc(b.trips.destination)}</div><div class="m">Pickup: ${esc(b.trips.pickup)}</div><div class="m">${pl(b.seats, 'seat')} with ${esc(b.trips.driver_name || 'a driver')}</div></div><span class="pill k">Booked</span></div>`).join('')
+    || '<p class="empty">No rides booked yet. Browse trips to book seats.</p>';
+  return head + acct() + `<div class="hd"><h2>Upcoming rides</h2>${refreshBtn('rider')}</div>${rides}<h2>Your ride requests</h2>${riderReqs()}`;
+}
+function riderReqs() {
+  if (ui.reqState === 'error') return errBox('requests', ui.reqErr);
+  if (ui.reqState !== 'ready' && !ui.reqs.length) return '<p class="empty">Loading requests...</p>';
+  const rows = ui.reqs.map(r => {
+    const ok = r.status === 'accepted';
+    return `<div class="row">${whenBox(r.depart_at)}<div class="grow"><div class="t">${esc(r.destination)}</div><div class="m">Pickup: ${esc(r.pickup)}</div><div class="m">${ok ? 'Accepted by ' + esc(r.driver_name || 'a driver') : 'Waiting for a driver'} (${pl(r.seats, 'seat')})</div></div><span class="pill ${ok ? 'k' : 'p'}">${ok ? 'Accepted' : 'Pending'}</span></div>`;
+  }).join('');
+  return rows || '<p class="empty">No requests yet. Request a ride if no trip fits.</p>';
+}
+function vRequest() {
+  const head = '<h1>Request a ride</h1><p class="sub">No trip going your way? Post a request and a driver can accept it.</p>';
+  const g = gate('rider'); if (g) return head + g;
+  return head + acct() + `<form id="reqForm" novalidate><label>Pickup location<input name="from" maxlength="120" value="HUB"></label>
+  <label>Destination<input name="to" maxlength="120" value="Carlisle Target"></label>
+  <label>Date and time<input type="datetime-local" name="when" value="${local(at(1, 16))}"></label>
+  <label>Seats needed<select name="seats">${[1, 2, 3, 4].map(n => `<option value="${n}">${n}</option>`).join('')}</select></label>
+  <label>Note for the driver (optional)<textarea name="note" maxlength="300">Demo request with fictional details.</textarea></label>
+  <div><button class="btn pur" type="button" data-act="send">Send request</button></div></form>`;
+}
+
+// ---------- Sign-in (real accounts; the role comes from the database) ----------
+function gate(need) {
+  const a = ui.auth;
+  if (!configured) return '<p class="err">Supabase is not set up yet. Paste your Project URL and publishable key into the SUPABASE SETTINGS block near the top of the script.</p>';
+  if (!sb) return '<p class="err">The Supabase library did not load. Check your internet connection, then reload.</p>';
+  if (a.status === 'loading') return '<p class="empty">Checking sign-in...</p>';
+  if (a.status === 'out') return signInPanel();
+  if (!a.role) return `<div class="auth"><p style="margin:0"><b>This account can't use Velocity yet.</b></p><p class="m" style="margin:0">Velocity is open to verified @dickinson.edu email addresses. You are signed in as ${esc(a.email)}.${ui.authMsg ? ' ' + esc(ui.authMsg) : ''}</p><div><button class="btn alt" type="button" data-act="signout">Sign out</button></div></div>`;
+  if (!a.name) return `<div class="auth"><h2 style="margin:0">Choose your display name</h2><p class="m" style="margin:0">Other students see this name on rides and requests. First name and last initial works well.</p>
+    <label>Display name<input id="nameInput" maxlength="60" autocomplete="nickname"></label>
+    ${ui.authMsg ? `<p class="err" role="alert">${esc(ui.authMsg)}</p>` : ''}
+    <div class="act" style="margin-top:0"><button class="btn" type="button" data-act="setname">Continue</button><button class="link" type="button" data-act="signout" style="margin:0">Sign out</button></div></div>`;
+  if (need === 'driver' && a.role === 'rider') {
+  return acct() + driverApplicationPanel();
+}
+    if (a.role !== need) return `<div class="auth"><p style="margin:0"><b>This screen needs a ${need} account.</b></p><p class="m" style="margin:0">You are signed in as ${esc(a.email)}, a ${esc(a.role)} account. The Rider/Driver switch only changes which screen you see. What you can do is decided by your account's role in the database.</p><div><button class="btn alt" type="button" data-act="signout">Sign out</button></div></div>`;
+  return '';
+}
+function driverApplicationPanel() {
+  return `<div class="auth">
+    <h2 style="margin:0">Apply to be a driver</h2>
+    <p class="m" style="margin:0">Request a remote license review. You can keep using Velocity as a rider the whole time.</p>
+    <div id="driverApplicationStatus" role="status" aria-live="polite" class="dv"></div>
+  </div>`;
+}
+
+const money = (c, cur) => new Intl.NumberFormat('en-US', { style: 'currency', currency: (cur || 'usd').toUpperCase() }).format(c / 100);
+const stripeUrlOk = u => { try { const x = new URL(u); return x.protocol === 'https:' && /(^|\.)stripe\.com$/.test(x.hostname); } catch { return false; } };
+
+// The browser only asks the server to act and shows what the server reports. It never marks anything complete.
+async function dvApi(path, body) {
+  const { data } = await sb.auth.getSession();
+  const token = data.session && data.session.access_token;
+  if (!token) throw new Error('Sign in again to continue.');
+  const res = await fetch('/api/' + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { Authorization: 'Bearer ' + token, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error(out.message || 'Request failed.'); e.code = out.error; throw e; }
+  return out;
+}
+
+function dvOfferText(o) {
+  if (o.unlimited_free || o.free_spots_left > 0) {
+    const left = o.free_spots_left == null ? '' : ` ${o.free_spots_left} free spot${o.free_spots_left === 1 ? '' : 's'} left.`;
+    return `<p style="margin:0"><b>Free during our launch offer.</b>${left} Verification is a quick Stripe check of your driver's license and a selfie.</p>`;
+  }
+  if (o.paid_enabled) return dvFeeText(o);
+  return `<p style="margin:0"><b>Free launch spots are full.</b> You can still apply and join the waitlist.</p>`;
+}
+const dvFeeText = o => `<p style="margin:0"><b>Verification fee: ${money(o.amount_cents, o.currency)}</b> (one-time)</p>
+  <p class="m" style="margin:0">This fee covers the cost of your driver's license check, including payment processing. Velocity does not profit from it.</p>`;
+
+function paintDv(box, s) {
+  const o = s.offer || {}, v = s.verification, app = s.app;
+  const pay = !v ? '' : v.payment === 'paid' ? 'Paid' : v.payment === 'not_required' ? 'Not required (launch offer)' : v.payment === 'unpaid' ? 'Awaiting payment' : '';
+  const lic = !v ? '' : v.identity === 'verified' ? 'License verified' : v.identity === 'processing' ? 'Being checked' : v.payment === 'paid' || v.path === 'free_spot' ? 'Not completed yet' : '';
+  const apr = app === 'approved' ? 'Approved' : app === 'declined' ? 'Declined' : app === 'pending' ? 'Pending review' : '';
+  const row = (k, val) => val ? `<div class="dvrow"><span class="m">${k}</span><b>${esc(val)}</b></div>` : '';
+  const rows = app ? row('Payment', pay) + row('License check', lic) + row('Driver approval', apr) : '';
+  const btn = (act, label, extra = '') => `<div><button class="btn" type="button" data-act="${act}" ${extra}>${label}</button></div>`;
+  const pollingPay = ui.dvReturn === 'checkout_success' && ui.dvPolls < 20;
+  const pollingId = ui.dvReturn === 'verification_return' && ui.dvPolls < 15;
+  let body;
+  if (!app) body = dvOfferText(o) + btn('applydrive', 'Submit application');
+  else if (app === 'approved') body = '<p style="margin:0">Your application has been approved.</p>';
+  else if (app === 'declined') body = '<p style="margin:0">Your application was declined.</p>';
+  else if (v && v.identity === 'verified') body = '<p style="margin:0"><b>License verified.</b> Velocity will review your application for final driver approval. You can keep using Velocity as a rider.</p>';
+  else if (v && v.identity === 'processing') body = '<p style="margin:0">Stripe is checking your license. This usually takes about a minute.</p>';
+  else if (v && v.identity === 'requires_input' && pollingId) body = '<p style="margin:0">Checking with Stripe…</p>';
+  else if (v && (v.payment === 'paid' || v.path === 'free_spot')) {
+    body = `<p style="margin:0">${v.payment === 'paid' ? 'Payment confirmed. ' : ''}Next, Stripe will check your driver's license and a matching selfie.</p>`
+      + (v.identity === 'requires_input' ? '<p class="m" style="margin:0">You can pick up where you left off. You will not be charged again.</p>' : '')
+      + btn('dvidentity', "Verify my driver's license");
+  }
+  else if (v && v.waitlisted) body = `<p style="margin:0"><b>You're on the waitlist${v.waitlist_position ? ' (#' + v.waitlist_position + ')' : ''}.</b> Free launch spots are full. We keep your place in line.</p>` + btn('dvstart', 'Check for an open spot');
+  else if (v && v.path === 'paid' && v.payment !== 'paid') {
+    if (pollingPay) body = '<p style="margin:0">Payment received. Confirming with Stripe…</p>';
+    else if (o.paid_enabled) body = dvFeeText(o) + btn('dvpay', `Pay ${money(o.amount_cents, o.currency)} and continue`, `data-amount="${o.amount_cents}"`);
+    else body = '<p style="margin:0">Paid verification is not available right now.</p>' + btn('dvstart', 'Check again');
+  }
+  else body = dvOfferText(o) + btn('dvstart', 'Start license verification');
+  box.innerHTML = rows + body;
+  const waiting = app === 'pending' && v && (v.identity === 'processing' || (pollingPay && v.path === 'paid' && v.payment !== 'paid') || (pollingId && v.identity === 'requires_input'));
+  if (waiting) { ui.dvPolls++; ui.dvTimer = setTimeout(loadDriverApplication, 3000); }
+  else if (ui.dvReturn) ui.dvReturn = '';
+}
+
+async function loadDriverApplication() {
+  const box = document.getElementById('driverApplicationStatus');
+  if (!box || ui.dvBusy) return;
+  clearTimeout(ui.dvTimer);
+  if (ui.dvFor !== ui.auth.id) { ui.dv = null; ui.dvFor = ui.auth.id; ui.dvPolls = 0; }
+  if (ui.dv) paintDv(box, ui.dv); else box.textContent = 'Checking your application…';
+  const [appRes, info] = await Promise.all([
+    sb.from('driver_applications').select('status').eq('applicant_id', ui.auth.id).maybeSingle(),
+    dvApi('verification-status').catch(e => ({ error: e.message }))
+  ]);
+  if (!box.isConnected) return;
+  if (appRes.error) { box.textContent = 'Could not load your application. Reopen the Driver tab to try again.'; return; }
+  if (info.error) { ui.dv = { app: appRes.data ? appRes.data.status : null, offer: {}, verification: null }; box.innerHTML = `<p class="err" role="alert">${esc(info.error)}</p>`; return; }
+  ui.dv = { app: appRes.data ? appRes.data.status : null, ...info };
+  paintDv(box, ui.dv);
+}
+
+async function dvRun(btn, fn) {
+  if (ui.dvBusy) return;
+  ui.dvBusy = true; if (btn) btn.disabled = true;
+  const box = document.getElementById('driverApplicationStatus');
+  let redirected = false;
+  try { redirected = await fn(); }
+  catch (e) { if (box) box.insertAdjacentHTML('beforeend', `<p class="err" role="alert">${esc(e.message)}</p>`); }
+  ui.dvBusy = false;
+  if (!redirected) { const err = box && box.querySelector('.err'); await loadDriverApplication(); if (err && box.isConnected) box.insertAdjacentElement('beforeend', err); }
+}
+function dvGo(url) { if (!stripeUrlOk(url)) throw new Error('Unexpected redirect. Try again.'); window.location.assign(url); return true; }
+async function dvIdentity(btn) {
+  return dvRun(btn, async () => { const r = await dvApi('verification-identity', {}); return r.url ? dvGo(r.url) : false; });
+}
+async function dvStart(btn) {
+  return dvRun(btn, async () => {
+    const r = await dvApi('verification-start', {});
+    if (r.next !== 'identity') return false;
+    const i = await dvApi('verification-identity', {});
+    return i.url ? dvGo(i.url) : false;
+  });
+}
+async function dvPay(btn, amount) {
+  return dvRun(btn, async () => {
+    const r = await dvApi('verification-checkout', { expected_amount_cents: amount });
+    if (r.url) return dvGo(r.url);
+    ui.dvReturn = 'checkout_success'; ui.dvPolls = 0; return false;
+  });
+}
+
+async function applyToDrive() {
+  const button = document.getElementById('driverApplyButton') || document.querySelector('[data-act="applydrive"]');
+  const status = document.getElementById('driverApplicationStatus');
+  if (!button || !status || button.disabled) return;
+  button.disabled = true;
+  const { error } = await sb.rpc('apply_to_drive');
+  if (!status.isConnected) return;
+  if (error) { status.insertAdjacentHTML('beforeend', `<p class="err" role="alert">${esc(error.message)}</p>`); button.disabled = false; return; }
+  await loadDriverApplication();
+}
+
+function signInPanel() {
+  const o = ui.otp;
+  const msg = ui.authMsg
+    ? `<p class="err" role="alert">${esc(ui.authMsg)}</p>`
+    : '';
+
+  if (o.step === 'code') {
+    return `<div class="auth">
+      <h2>Enter your code</h2>
+      <p>Check ${esc(o.email)} for your signup code.</p>
+      <label>Code<input id="authCode" inputmode="numeric"
+        autocomplete="one-time-code" maxlength="10"></label>
+      ${msg}
+      <div class="act">
+        <button class="btn" type="button" data-act="verify">Verify</button>
+        <button class="link" type="button" data-act="sendcode">Send a new code</button>
+        <button class="link" type="button" data-act="otpback">Back to sign in</button>
+      </div>
+    </div>`;
+  }
+
+  return `<div class="auth">
+    <h2>Sign in to Velocity</h2>
+    <p>Sign in with your Dickinson email and password, or create an account.</p>
+    <label>Dickinson email<input id="authEmail" type="email"
+      autocomplete="username" placeholder="yourname@dickinson.edu"
+      value="${esc(o.email)}"></label>
+    <label>Password<input id="authPassword" type="password"></label>
+    ${msg}
+    <div class="act">
+      <button class="btn" type="button" data-act="signin">Sign in</button>
+      <button class="btn alt" type="button" data-act="sendcode">Create an account</button>
+    </div>
+  </div>`;
+}
+const acct = () => `<p class="m bar">Signed in as ${esc(ui.auth.email)} (${esc(ui.auth.role)} account).<button class="link" type="button" data-act="signout">Sign out</button></p>`;
+const refreshBtn = need => ui.auth.status === 'in' && ui.auth.role === need ? '<button class="btn alt sm" type="button" data-act="reload">Refresh</button>' : '';
+
+// ---------- Driver views ----------
+function vDreq() {
+  const head = '<h1>Ride requests</h1><p class="sub">Students asking for a ride. Accept one to confirm it.</p>';
+  const g = gate('driver'); if (g) return head + g;
+  if (ui.reqState === 'error') return head + acct() + `<p class="err" role="alert">Could not load requests: ${esc(ui.reqErr)}</p>` + refreshBtn('driver');
+  if (ui.reqState === 'loading' && !ui.reqs.length) return head + acct() + '<p class="empty">Loading requests...</p>';
+  const open = ui.reqs.filter(r => r.status === 'pending').map(r =>
+    `<div class="row">${whenBox(r.depart_at)}<div class="grow"><div class="t">${esc(r.rider_name || 'A student')} needs ${pl(r.seats, 'seat')}</div><div class="m">Pickup: ${esc(r.pickup)}</div><div class="m">Destination: ${esc(r.destination)}</div>${r.note ? `<div class="m">Note: ${esc(r.note)}</div>` : ''}</div><button class="btn sm" type="button" data-act="accept" data-id="${esc(r.id)}">Accept</button></div>`).join('');
+  const done = ui.reqs.filter(r => r.status === 'accepted').map(r =>
+    `<div class="row">${whenBox(r.depart_at)}<div class="grow"><div class="t">${esc(r.rider_name || 'A student')}, ${pl(r.seats, 'seat')}</div><div class="m">${esc(r.pickup)} to ${esc(r.destination)}</div></div><span class="pill k">Accepted</span></div>`).join('');
+  return head + acct() + `<div class="hd"><h2>Open requests</h2>${refreshBtn('driver')}</div>${open || '<p class="empty">No open requests right now.</p>'}<h2>Requests you accepted</h2>${done || '<p class="empty">Nothing accepted yet.</p>'}`;
+}
+function vDtrips() {
+  const head = '<h1>My trips</h1><p class="sub">Trips you posted and who booked seats.</p>';
+  const g = gate('driver'); if (g) return head + g;
+  if (ui.ds.mine === 'error') return head + acct() + errBox('your trips', ui.dErr.mine);
+  if (wait('mine')) return head + acct() + '<p class="empty">Loading your trips...</p>';
+  const rows = ui.data.mine.map(t => {
+    const b = t.bookings || [], n = t.seats_total - t.seats_left;
+    return `<div class="row">${whenBox(t.depart_at)}<div class="grow"><div class="t">${esc(t.destination)}</div><div class="m">Pickup: ${esc(t.pickup)}</div><div class="m">${b.length ? b.map(x => esc(x.rider_name || 'A student') + ' (' + x.seats + ')').join(', ') : 'No bookings yet'}</div></div><span class="pill ${t.seats_left ? 'p' : 'k'}">${n} of ${t.seats_total} booked</span></div>`;
+  }).join('');
+  return head + acct() + `<div class="hd"><h2>Posted trips</h2>${refreshBtn('driver')}</div>${rows || '<p class="empty">You have not posted a trip yet.</p>'}<div class="act"><button class="btn" type="button" data-act="dpost">Post a trip</button></div>`;
+}
+function vDpost() {
+  const head = '<h1>Post a trip</h1><p class="sub">Share a drive with other students. Riders see it right away.</p>';
+  const g = gate('driver'); if (g) return head + g;
+  return head + acct() + `<form id="tripForm" novalidate><label>Pickup location<input name="pickup" maxlength="120" value="HUB"></label>
+  <label>Destination<input name="destination" maxlength="120" value="Harrisburg Transportation Center"></label>
+  <label>Departure date and time<input type="datetime-local" name="when" value="${local(at(2, 15))}"></label>
+  <label>Seats available<select name="seats">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${n === 3 ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+  <label>Car (optional)<input name="car" maxlength="60" value="Demo car, blue sedan"></label>
+  <div><button class="btn pur" type="button" data-act="postTrip">Post trip</button></div></form>`;
+}
+
+// ---------- Render + events ----------
+const views = { home: vHome, trip: vTrip, booked: vBooked, schedule: vSchedule, request: vRequest, dreq: vDreq, dtrips: vDtrips, dpost: vDpost };
+function render() {
+  const d = ui.role === 'driver';
+  const cur = ['trip', 'booked'].includes(ui.view) ? 'home' : ui.view;
+  const nav = (d ? navD : navR).map(([k, l, i]) => `<button class="nav" data-act="${k}" ${k === cur ? 'aria-current="page"' : ''}>${i}<span>${l}</span></button>`).join('');
+  const sw = `<div class="switch" role="group" aria-label="Demo user"><button data-act="role" data-role="rider" aria-pressed="${!d}">Rider</button><button data-act="role" data-role="driver" aria-pressed="${d}">Driver</button></div>`;
+  $app.innerHTML = `<header class="top ${d ? 'driver' : ''}"><div class="brand">Velocity</div>${sw}</header>
+  <aside class="side ${d ? 'driver' : ''}"><div class="brand">Velocity<small>College Ride-share</small></div><nav aria-label="Main">${nav}</nav><div class="foot"><p class="who">${d ? 'Driver' : 'Rider'} screens. ${ui.auth.status === 'in' ? 'Signed in: ' + esc(ui.auth.email) : 'Not signed in'}</p>${sw}</div></aside>
+  <main class="${d ? '' : 'rider'}">${views[ui.view]()}</main>`;
+  if (document.getElementById('driverApplicationStatus')) {
+  loadDriverApplication();
+  }
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act;
+  if (a === 'role') { ui.role = el.dataset.role; ui.view = ui.role === 'driver' ? 'dreq' : 'home'; }
+  else if (a === 'open') { ui.tripId = el.dataset.id; ui.n = 1; ui.view = 'trip'; }
+  else if (a === 'dec') ui.n--;
+  else if (a === 'inc') ui.n++;
+  else if (a === 'book') { bookSeats(); return; }
+  else if (a === 'postTrip') { postTrip(document.getElementById('tripForm')); return; }
+  else if (a === 'accept') { acceptRequest(el.dataset.id); return; }
+  else if (a === 'signin') { signIn(); return; }
+  else if (a === 'applydrive') { applyToDrive(); return; }
+  else if (a === 'dvstart') { dvStart(el); return; }
+  else if (a === 'dvidentity') { dvIdentity(el); return; }
+  else if (a === 'dvpay') { dvPay(el, Number(el.dataset.amount)); return; }
+  else if (a === 'sendcode') { sendCode(); return; }
+  else if (a === 'verify') { verifyCode(); return; }
+  else if (a === 'otpback') { ui.otp = { step: 'email', email: ui.otp.email }; ui.authMsg = ''; }
+  else if (a === 'setname') { setName(); return; }
+  else if (a === 'signout') { signOut(); return; }
+  else if (a === 'reload') { loadView(); return; }
+  else if (a === 'send') { sendRequest(document.getElementById('reqForm')); return; }
+  else if (views[a]) ui.view = a;
+  render();
+  if (!['dec', 'inc'].includes(a)) window.scrollTo(0, 0);
+  if (a !== 'dec' && a !== 'inc') loadView();
+});
+async function refreshAuth() {
+  if (!sb) return;
+  try {
+    const { data } = await sb.auth.getSession();
+    const u = data && data.session && data.session.user;
+    if (!u) { ui.auth = { status: 'out', email: '', role: null }; ui.reqs = []; return; }
+    const { data: rows, error: e2 } = await sb.rpc('my_access');
+    if (e2) ui.authMsg = 'Could not check access: ' + e2.message;
+    const p = rows && rows[0];
+    ui.auth = { status: 'in', id: u.id, email: u.email, role: p ? p.role : null, name: p ? p.display_name : null };
+  } catch (e) { ui.auth = { status: 'out', email: '', role: null }; ui.authMsg = 'Could not reach Supabase: ' + e.message; }
+}
+const authErr = e => (e.status === 429 || /rate limit|after \d+ seconds|too many/i.test(e.message)) ? 'Please wait a minute before asking for another code.' : e.message;
+const isDickinsonEmail = email => /^[^\s@]+@dickinson\.edu$/.test(email);
+
+async function sendCode() {
+  const emailInput = document.getElementById('authEmail');
+  const email = (emailInput?.value ?? ui.otp.email).trim().toLowerCase();
+  const password = document.getElementById('authPassword')?.value;
+  const resending = ui.otp.step === 'code';
+  ui.otp.email = email;
+
+  if (!isDickinsonEmail(email) || (!resending && !password)) {
+    ui.authMsg = !isDickinsonEmail(email)
+      ? 'Use your @dickinson.edu email address.'
+      : 'Choose a password to create your account.';
+    render();
+    return;
+  }
+
+  const { error } = resending
+    ? await sb.auth.resend({ type: 'signup', email })
+    : await sb.auth.signUp({ email, password });
+
+  if (error) {
+    ui.authMsg = authErr(error);
+    render();
+    return;
+  }
+
+  ui.otp = { step: 'code', email };
+  ui.authMsg = '';
+  render();
+}
+
+async function signIn() {
+  const email = document.getElementById('authEmail').value.trim().toLowerCase();
+  const password = document.getElementById('authPassword').value;
+  ui.otp.email = email;
+
+  if (!isDickinsonEmail(email) || !password) {
+    ui.authMsg = !isDickinsonEmail(email)
+      ? 'Use your @dickinson.edu email address.'
+      : 'Enter your password.';
+    render();
+    return;
+  }
+
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+
+  if (error) {
+    if (error.code === 'email_not_confirmed') {
+      ui.otp = { step: 'code', email };
+      ui.authMsg = 'Enter your signup code or click Send a new code.';
+    } else {
+      ui.authMsg = authErr(error);
+    }
+    render();
+    return;
+  }
+
+  ui.otp = { step: 'email', email: '' };
+  ui.authMsg = '';
+  resetData();
+  await refreshAuth();
+  render();
+  loadView();
+}
+async function verifyCode() {
+  const el = document.getElementById('authCode');
+  const token = (el ? el.value : '').replace(/\s/g, '');
+  if (!/^\d{6,10}$/.test(token)) { ui.authMsg = 'Enter the numeric code from your email.'; render(); return; }
+  const { error } = await sb.auth.verifyOtp({ email: ui.otp.email, token, type: 'email' });
+  if (error) { ui.authMsg = 'That code did not work. It may have expired. Send a new code and try again.'; render(); return; }
+  ui.otp = { step: 'email', email: '' }; ui.authMsg = '';
+  resetData(); await refreshAuth(); render(); loadView();
+}
+async function setName() {
+  const name = document.getElementById('nameInput').value.trim();
+  if (!name) { ui.authMsg = 'Enter a display name.'; render(); return; }
+  const { error } = await sb.rpc('set_display_name', { p_name: name });
+  ui.authMsg = error ? error.message : '';
+  await refreshAuth(); render(); loadView();
+}
+async function signOut() { await sb.auth.signOut(); resetData(); ui.authMsg = ''; ui.otp = { step: 'email', email: '' }; await refreshAuth(); render(); }
+async function loadRequests() {
+  if (!sb || ui.auth.status !== 'in' || !ui.auth.role || !['schedule', 'dreq'].includes(ui.view)) return;
+  ui.reqState = 'loading'; render();
+  const { data, error } = await sb.from('ride_requests').select('*').order('depart_at', { ascending: true });
+  if (error) { ui.reqState = 'error'; ui.reqErr = error.message; } else { ui.reqs = data; ui.reqState = 'ready'; }
+  if (['schedule', 'dreq'].includes(ui.view)) render();
+}
+async function acceptRequest(id) {
+  const { data, error } = await sb.from('ride_requests').update({ status: 'accepted' }).eq('id', id).eq('status', 'pending').select();
+  toast(error ? 'Could not accept: ' + error.message : data.length ? 'Accepted. Refresh the rider screen to see it.' : 'Not accepted: it may already be taken, or this account is not a driver.');
+  loadRequests();
+}
+async function sendRequest(form) {
+  const f = new FormData(form), when = new Date(f.get('when')).getTime();
+  form.querySelectorAll('.err').forEach(n => n.remove());
+  form.querySelectorAll('.bad').forEach(n => n.classList.remove('bad'));
+  const fail = (text, keys) => {
+    keys.forEach(k => form.elements[k].classList.add('bad'));
+    const p = document.createElement('p'); p.className = 'err'; p.setAttribute('role', 'alert'); p.textContent = text;
+    form.querySelector('[data-act=send]').parentElement.before(p);
+    if (keys[0]) form.elements[keys[0]].focus();
+  };
+  const bad = [['from', 'Enter a pickup location.'], ['to', 'Enter a destination.']].filter(([k]) => !f.get(k).trim());
+  if (isNaN(when)) bad.push(['when', 'Choose a date and time.']);
+  if (bad.length) return fail(bad.map(x => x[1]).join(' '), bad.map(x => x[0]));
+  if (!sb || ui.auth.role !== 'rider') return fail('Sign in with the test rider account first.', []);
+  const btn = form.querySelector('[data-act=send]'); btn.disabled = true; btn.textContent = 'Sending...';
+  const { error } = await sb.from('ride_requests').insert({ pickup: f.get('from').trim(), destination: f.get('to').trim(), depart_at: new Date(when).toISOString(), seats: +f.get('seats'), note: f.get('note').trim() || null });
+  if (error) { btn.disabled = false; btn.textContent = 'Send request'; return fail('Could not send the request: ' + error.message, []); }
+  ui.view = 'schedule'; render(); window.scrollTo(0, 0);
+  toast('Request sent. Open the app as the driver to accept it.');
+  loadRequests();
+}
+function resetData() {
+  ui.reqs = []; ui.reqState = 'idle';
+  ui.data = { trips: [], bookings: [], mine: [] }; ui.ds = { trips: 'idle', bookings: 'idle', mine: 'idle' }; ui.dErr = {};
+}
+const LOADERS = {
+  trips: () => sb.from('trips').select('*').gte('depart_at', new Date().toISOString()).order('depart_at', { ascending: true }),
+  bookings: () => sb.from('bookings').select('id, seats, trips(*)').order('created_at', { ascending: true }),
+  mine: () => sb.from('trips').select('*, bookings(rider_name, seats)').eq('driver_id', ui.auth.id).order('depart_at', { ascending: true })
+};
+async function loadData(kind) {
+  if (!sb || ui.auth.status !== 'in' || !ui.auth.role) return;
+  const v = ui.view;
+  ui.ds[kind] = 'loading'; render();
+  const { data, error } = await LOADERS[kind]();
+  if (error) { ui.ds[kind] = 'error'; ui.dErr[kind] = error.message; } else { ui.data[kind] = data; ui.ds[kind] = 'ready'; }
+  if (ui.view === v) render();
+}
+function loadView() {
+  const v = ui.view, r = ui.auth.role;
+  if (v === 'home' && r === 'rider') loadData('trips');
+  else if (v === 'schedule' && r === 'rider') { loadData('bookings'); loadRequests(); }
+  else if (v === 'dtrips' && r === 'driver') loadData('mine');
+  else if (v === 'dreq' && r === 'driver') loadRequests();
+}
+async function bookSeats() {
+  const t = ui.data.trips.find(x => x.id === ui.tripId);
+  if (!t || ui.busy || !sb || ui.auth.role !== 'rider') return;
+  ui.busy = true; render();
+  const { error } = await sb.rpc('book_seats', { p_trip_id: t.id, p_seats: ui.n });
+  ui.busy = false;
+  if (error) { toast(error.message); await loadData('trips'); return; }
+  ui.lastTrip = t; ui.lastSeats = ui.n; ui.view = 'booked'; render(); window.scrollTo(0, 0);
+}
+function formFail(form, text, keys) {
+  keys.forEach(k => form.elements[k].classList.add('bad'));
+  const p = document.createElement('p'); p.className = 'err'; p.setAttribute('role', 'alert'); p.textContent = text;
+  form.querySelector('[data-act]').parentElement.before(p);
+  if (keys[0]) form.elements[keys[0]].focus();
+}
+async function postTrip(form) {
+  const f = new FormData(form), when = new Date(f.get('when')).getTime();
+  form.querySelectorAll('.err').forEach(n => n.remove());
+  form.querySelectorAll('.bad').forEach(n => n.classList.remove('bad'));
+  const bad = [['pickup', 'Enter a pickup location.'], ['destination', 'Enter a destination.']].filter(([k]) => !f.get(k).trim());
+  if (isNaN(when)) bad.push(['when', 'Choose a departure date and time.']);
+  else if (when <= Date.now()) bad.push(['when', 'Choose a departure time in the future.']);
+  if (bad.length) return formFail(form, bad.map(x => x[1]).join(' '), bad.map(x => x[0]));
+  if (!sb || ui.auth.role !== 'driver') return formFail(form, 'Sign in with the test driver account first.', []);
+  const btn = form.querySelector('[data-act=postTrip]'); btn.disabled = true; btn.textContent = 'Posting...';
+  const { error } = await sb.from('trips').insert({ pickup: f.get('pickup').trim(), destination: f.get('destination').trim(), depart_at: new Date(when).toISOString(), seats_total: +f.get('seats'), car: f.get('car').trim() || null });
+  if (error) { btn.disabled = false; btn.textContent = 'Post trip'; return formFail(form, 'Could not post the trip: ' + error.message, []); }
+  ui.view = 'dtrips'; render(); window.scrollTo(0, 0);
+  toast('Trip posted. Riders can book it now.');
+  loadView();
+}
+document.addEventListener('keydown', e => {
+  const enter = {
+  authEmail: signIn,
+  authPassword: signIn,
+  authCode: verifyCode,
+  nameInput: setName
+}[e.target.id];
+  if (e.key === 'Enter' && enter) { e.preventDefault(); enter(); return; }
+  if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.form && e.target.form.id === 'reqForm') { e.preventDefault(); sendRequest(e.target.form); }
+});
+const ret = new URLSearchParams(location.search);
+ui.dvReturn = ret.get('checkout') ? 'checkout_' + ret.get('checkout') : ret.get('verification') ? 'verification_return' : '';
+ui.dvPolls = 0;
+if (ui.dvReturn) history.replaceState(null, '', location.pathname);
+render();
+if (sb) refreshAuth().then(() => {
+  if (ui.dvReturn && ui.auth.status === 'in') { ui.role = 'driver'; ui.view = 'dreq'; }
+  render(); loadView();
+  if (ui.dvReturn === 'checkout_canceled') { toast('Checkout canceled. You were not charged.'); ui.dvReturn = ''; }
+});
+</script>
+</body>
+</html>
