@@ -469,7 +469,17 @@ async function refreshAuth() {
     const { data: rows, error: e2 } = await sb.rpc('my_access');
     if (e2) ui.authMsg = 'Could not check access: ' + e2.message;
     const p = rows && rows[0];
-    ui.auth = { status: 'in', id: u.id, email: u.email, role: p ? p.role : null, name: p ? p.display_name : null };
+    const { data: canDrive } = p
+  ? await sb.rpc('can_drive')
+  : { data: false };
+    ui.auth = {
+  status: 'in',
+  id: u.id,
+  email: u.email,
+  role: p ? p.role : null,
+  name: p ? p.display_name : null,
+  canDrive: canDrive === true
+};
   } catch (e) { ui.auth = { status: 'out', email: '', role: null }; ui.authMsg = 'Could not reach Supabase: ' + e.message; }
 }
 const authErr = e => (e.status === 429 || /rate limit|after \d+ seconds|too many/i.test(e.message)) ? 'Please wait a minute before asking for another code.' : e.message;
